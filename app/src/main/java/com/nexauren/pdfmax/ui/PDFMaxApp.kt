@@ -335,10 +335,15 @@ fun PDFMaxApp(initialPdf: Uri? = null) {
     val legacyFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
         if (treeUri != null) {
             scope.launch {
-                val imported = withContext(Dispatchers.IO) { store.importPdfsFromTree(treeUri) }
+                val importResult = runCatching {
+                    withContext(Dispatchers.IO) { store.importPdfsFromTree(treeUri) }
+                }
                 refresh()
+                val imported = importResult.getOrNull()
                 snackbar.showSnackbar(
                     when {
+                        imported == null -> if (english) "The selected folder could not be read."
+                            else "Não foi possível ler a pasta selecionada."
                         imported > 0 -> if (english) "Imported " + imported + " PDF file(s) from the selected folder."
                             else imported.toString() + " PDF(s) importado(s) da pasta selecionada."
                         else -> if (english) "No readable PDF files were found in that folder."
