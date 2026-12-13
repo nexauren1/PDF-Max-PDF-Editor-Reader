@@ -230,6 +230,29 @@ object PdfEngine {
         require(output.length() > 0L) { "The updated PDF could not be saved" }
     }
 
+    fun searchText(context: Context, input: File, query: String, maxResults: Int = 100): List<PdfTextSearchHit> {
+        val normalizedQuery = query.trim().replace(Regex("\\s+"), " ")
+        require(normalizedQuery.length >= 2) { "Enter at least two characters to search" }
+        require(maxResults > 0) { "The result limit must be greater than zero" }
+        require(input.isFile && input.length() > 0L) { "The selected PDF is unavailable" }
+
+        initPdfBox(context)
+        return PDDocument.load(input).use { document ->
+            val results = mutableListOf<PdfTextSearchHit>()
+            for (pageNumber in 1..document.numberOfPages) {
+                val pageText = PDFTextStripper().apply {
+                    startPage = pageNumber
+                    endPage = pageNumber
+                    sortByPosition = true
+                }.getText(document)
+
+                PdfTextSearch.createHit(pageNumber, pageText, normalizedQuery)?.let(results::add)
+                if (results.size >= maxResults) break
+            }
+            results
+        }
+    }
+
     fun pageCount(context: Context, input: File): Int {
         initPdfBox(context)
         PDDocument.load(input).use { return it.numberOfPages }
