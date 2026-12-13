@@ -22,8 +22,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.nexauren.pdfmax.data.DocumentStore
 import com.nexauren.pdfmax.data.PdfDocumentItem
+import com.nexauren.pdfmax.data.PdfTextSearchHit
 import com.nexauren.pdfmax.data.PdfEngine
 import com.nexauren.pdfmax.ui.theme.PDFMaxTheme
 import kotlinx.coroutines.Dispatchers
@@ -1229,6 +1232,45 @@ private fun ReaderScreen(
     val pageCount by produceState<Int?>(null, file.absolutePath) {
         value = withContext(Dispatchers.IO) { runCatching { PdfEngine.pageCount(context, file) }.getOrNull() }
     }
+    val pageListState = rememberLazyListState()
+    val readerScope = rememberCoroutineScope()
+    var searchExpanded by rememberSaveable(file.absolutePath) { mutableStateOf(false) }
+    var searchQuery by rememberSaveable(file.absolutePath) { mutableStateOf("") }
+    var searchHits by remember(file.absolutePath) { mutableStateOf<List<PdfTextSearchHit>?>(null) }
+    var searchMessage by remember(file.absolutePath) { mutableStateOf("") }
+    var isSearching by remember(file.absolutePath) { mutableStateOf(false) }
+
+    fun searchDocument() {
+        val term = searchQuery.trim()
+        if (term.length < 2) {
+            searchMessage = if (english) "Enter at least two characters." else "Introduz pelo menos dois caracteres."
+            searchHits = emptyList()
+            return
+        }
+        isSearching = true
+        searchMessage = ""
+        readerScope.launch {
+            try {
+                val matches = withContext(Dispatchers.IO) {
+                    PdfEngine.searchText(context, file, term)
+                }
+                searchHits = matches
+                searchMessage = if (matches.isEmpty()) {
+                    if (english) "No matches found. Image-only scans need OCR before they can be searched."
+                    else "Não foram encontradas correspondências. PDFs digitalizados como imagem precisam de OCR."
+                } else {
+                    if (english) matches.size.toString() + " matching page(s). Tap a page to jump to it."
+                    else matches.size.toString() + " página(s) encontrada(s). Toca numa página para ir até ela."
+                }
+            } catch (error: Exception) {
+                searchHits = emptyList()
+                searchMessage = error.message ?: if (english) "Search failed." else "A pesquisa falhou."
+            } finally {
+                isSearching = false
+            }
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null) }
@@ -1236,16 +1278,85 @@ private fun ReaderScreen(
                 Text(file.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(if (english) (pageCount?.toString() ?: "…") + " pages" else (pageCount?.toString() ?: "…") + " páginas", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
+            IconButton(onClick = {
+                searchExpanded = !searchExpanded
+                if (!searchExpanded) {
+                    searchQuery = ""
+                    searchHits = null
+                    searchMessage = ""
+                }
+            }) {
+                Icon(if (searchExpanded) Icons.Default.Close else Icons.Default.Search, if (english) "Search in PDF" else "Pesquisar no PDF")
+            }
             IconButton(onClick = onFavorite) { Icon(if (favorite) Icons.Default.Star else Icons.Default.StarBorder, null, tint = if (favorite) Color(0xFFFFC857) else MaterialTheme.colorScheme.onSurfaceVariant) }
             IconButton(onClick = onShare) { Icon(Icons.Default.Share, null) }
             IconButton(onClick = onTools) { Icon(Icons.Default.Build, if (english) "Edit tools" else "Ferramentas de edição") }
         }
+
+        if (searchExpanded) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = {
+                            searchQuery = it
+                            searchHits = null
+                            searchMessage = ""
+                        },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        placeholder = { Text(if (english) "Find text in this PDF" else "Pesquisar texto neste PDF") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) }
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Button(
+                        onClick = ::searchDocument,
+                        enabled = !isSearching && searchQuery.trim().length >= 2,
+                        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
+                        modifier = Modifier.height(54.dp)
+                    ) {
+                        Icon(Icons.Default.Search, null)
+                    }
+                }
+                if (isSearching) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 7.dp))
+                }
+                if (searchMessage.isNotBlank()) {
+                    Text(
+                        searchMessage,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 3.dp)
+                    )
+                }
+                if (!searchHits.isNullOrEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        searchHits.orEmpty().forEach { hit ->
+                            AssistChip(
+                                onClick = {
+                                    readerScope.launch {
+                                        pageListState.animateScrollToItem((hit.pageNumber - 1).coerceAtLeast(0))
+                                    }
+                                },
+                                label = { Text((if (english) "Page " else "Página ") + hit.pageNumber) },
+                                leadingIcon = { Icon(Icons.Default.FindInPage, null) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (pageCount == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (pageCount == 0) {
             EmptyState(if (english) "No pages found" else "Nenhuma página encontrada", if (english) "This document could not be rendered." else "Não foi possível apresentar este documento.", if (english) "Back" else "Voltar", onBack)
         } else {
             LazyColumn(
+                state = pageListState,
                 modifier = Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant),
                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
