@@ -3,6 +3,7 @@ package com.nexauren.pdfmax.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,6 +59,33 @@ class DocumentStore(context: Context) {
             inputStream.read(signature) == 5 && String(signature, Charsets.US_ASCII) == "%PDF-"
         }) { "The selected file is not a valid PDF document" }
         return target
+    }
+
+    /**
+     * Copies PDFs from a folder explicitly selected by the user into PDF Max private storage.
+     * Supports migration from older versions that saved files in Documents/PDF Max.
+     * No broad storage permission is requested or retained.
+     */
+    fun importPdfsFromTree(treeUri: Uri): Int {
+        val root = DocumentFile.fromTreeUri(appContext, treeUri)
+            ?: error("The selected folder could not be opened")
+        var imported = 0
+        val visitedFolders = mutableSetOf<String>()
+
+        fun visit(folder: DocumentFile, depth: Int) {
+            if (depth > 8 || !visitedFolders.add(folder.uri.toString())) return
+            folder.listFiles().forEach { child ->
+                when {
+                    child.isDirectory -> visit(child, depth + 1)
+                    child.isFile && child.name?.endsWith(".pdf", ignoreCase = true) == true -> {
+                        runCatching { importPdf(child.uri) }.onSuccess { imported++ }
+                    }
+                }
+            }
+        }
+
+        visit(root, 0)
+        return imported
     }
 
     fun newPdfFile(prefix: String): File = newOutputFile(prefix, "pdf")
