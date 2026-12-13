@@ -51,14 +51,19 @@ class DocumentStore(context: Context) {
             .replace(Regex("[^A-Za-z0-9._ -]"), "_")
         val safeName = if (cleaned.endsWith(".pdf", true)) cleaned else "$cleaned.pdf"
         val target = uniqueFile(documentsDirectory, safeName)
-        val input = resolver.openInputStream(uri) ?: error("Unable to read the selected document")
-        input.use { source -> target.outputStream().use { sink -> source.copyTo(sink) } }
-        require(target.length() > 0L) { "The selected file is empty" }
-        require(target.inputStream().use { inputStream ->
-            val signature = ByteArray(5)
-            inputStream.read(signature) == 5 && String(signature, Charsets.US_ASCII) == "%PDF-"
-        }) { "The selected file is not a valid PDF document" }
-        return target
+        try {
+            val input = resolver.openInputStream(uri) ?: error("Unable to read the selected document")
+            input.use { source -> target.outputStream().use { sink -> source.copyTo(sink) } }
+            require(target.length() > 0L) { "The selected file is empty" }
+            require(target.inputStream().use { inputStream ->
+                val signature = ByteArray(5)
+                inputStream.read(signature) == 5 && String(signature, Charsets.US_ASCII) == "%PDF-"
+            }) { "The selected file is not a valid PDF document" }
+            target
+        } catch (error: Throwable) {
+            target.delete()
+            throw error
+        }
     }
 
     /**
