@@ -59,7 +59,7 @@ class DocumentStore(context: Context) {
                 val signature = ByteArray(5)
                 inputStream.read(signature) == 5 && String(signature, Charsets.US_ASCII) == "%PDF-"
             }) { "The selected file is not a valid PDF document" }
-            target
+            return target
         } catch (error: Throwable) {
             target.delete()
             throw error
