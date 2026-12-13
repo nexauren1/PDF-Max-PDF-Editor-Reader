@@ -16,7 +16,7 @@ class PdfTextSearchTest {
 
     @Test
     fun normalizesLineBreaksBeforeSearching() {
-        val hit = PdfTextSearch.createHit(2, "Searchable text across\\nmultiple lines", "across multiple")
+        val hit = PdfTextSearch.createHit(2, "Searchable text across\nmultiple lines", "across multiple")
 
         assertEquals(2, hit?.pageNumber)
     }
