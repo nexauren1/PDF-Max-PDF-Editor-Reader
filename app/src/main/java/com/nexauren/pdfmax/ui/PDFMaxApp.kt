@@ -332,6 +332,23 @@ fun PDFMaxApp(initialPdf: Uri? = null) {
         }
     }
 
+    val legacyFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
+        if (treeUri != null) {
+            scope.launch {
+                val imported = withContext(Dispatchers.IO) { store.importPdfsFromTree(treeUri) }
+                refresh()
+                snackbar.showSnackbar(
+                    when {
+                        imported > 0 -> if (english) "Imported " + imported + " PDF file(s) from the selected folder."
+                            else imported.toString() + " PDF(s) importado(s) da pasta selecionada."
+                        else -> if (english) "No readable PDF files were found in that folder."
+                            else "Não foram encontrados PDFs legíveis nessa pasta."
+                    }
+                )
+            }
+        }
+    }
+
     var cameraOutput by remember { mutableStateOf<File?>(null) }
     val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val output = cameraOutput
@@ -563,6 +580,7 @@ fun PDFMaxApp(initialPdf: Uri? = null) {
                             english = english,
                             dark = dark,
                             storage = store.storageUsedBytes(),
+                            onImportLegacy = { legacyFolderPicker.launch(null) },
                             onLanguage = {
                                 english = !english
                                 prefs.edit().putBoolean("english", english).apply()
@@ -1545,6 +1563,7 @@ private fun SettingsScreen(
     english: Boolean,
     dark: Boolean,
     storage: Long,
+    onImportLegacy: () -> Unit,
     onLanguage: () -> Unit,
     onTheme: () -> Unit
 ) {
@@ -1563,6 +1582,19 @@ private fun SettingsScreen(
         SettingRow(Icons.Default.DarkMode, if (english) "Theme" else "Tema", if (dark) (if (english) "Dark" else "Escuro") else (if (english) "Light" else "Claro"), onTheme)
         SettingSection(if (english) "STORAGE" else "ARMAZENAMENTO")
         SettingRow(Icons.Default.Storage, if (english) "PDF Max files" else "Ficheiros PDF Max", formatBytes(storage), {})
+        SettingRow(
+            Icons.Default.FolderOpen,
+            if (english) "Import previous PDF Max folder" else "Importar pasta da versão anterior",
+            if (english) "Choose folder" else "Escolher pasta",
+            onImportLegacy
+        )
+        Text(
+            if (english) "Choose the old Documents/PDF Max folder. PDFs will be copied into the private library; original files remain untouched."
+            else "Escolhe a antiga pasta Documents/PDF Max. Os PDFs serão copiados para a biblioteca privada; os originais não serão alterados.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 10.sp,
+            modifier = Modifier.padding(start = 46.dp, bottom = 7.dp)
+        )
         SettingSection(if (english) "PRIVACY & SUPPORT" else "PRIVACIDADE E SUPORTE")
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(15.dp)) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
