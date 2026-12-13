@@ -10,7 +10,7 @@ PDF Max is an Android PDF utility. This version processes documents locally on t
 
 ### Files and permissions
 
-PDF Max does not request Android All files access, broad shared-storage access, camera permission or Internet permission. Users choose PDF documents through Android's document picker and photos through the system photo picker. When the user chooses Camera, Android opens the system camera capture flow. Captured images are returned to PDF Max for the requested operation.
+PDF Max does not request Android All files access, broad shared-storage access, camera permission or Internet permission. Users choose PDF documents through Android's document picker and photos through the system photo picker. Users may also explicitly select a previous PDF Max folder through Android's folder picker to copy existing PDFs into the private workspace. When the user chooses Camera, Android opens the system camera capture flow. Captured images are returned to PDF Max for the requested operation.
 
 An imported PDF is copied into the app-private PDF Max workspace. Files created by PDF Max are saved in that private workspace. The app's library displays PDF files imported or created inside PDF Max; it does not scan all folders on the device.
 
@@ -34,7 +34,7 @@ O PDF Max é uma ferramenta Android para documentos PDF. Nesta versão, os docum
 
 ### Ficheiros e permissões
 
-O PDF Max não solicita acesso a todos os ficheiros, acesso amplo ao armazenamento partilhado, permissão de câmara ou permissão de Internet. O utilizador escolhe documentos PDF através do seletor de documentos do Android e fotografias através do seletor de fotografias do sistema. Quando o utilizador escolhe Câmara, o Android abre o fluxo de captura da aplicação de câmara do sistema. As fotografias capturadas são devolvidas ao PDF Max para a operação solicitada.
+O PDF Max não solicita acesso a todos os ficheiros, acesso amplo ao armazenamento partilhado, permissão de câmara ou permissão de Internet. O utilizador escolhe documentos PDF através do seletor de documentos do Android e fotografias através do seletor de fotografias do sistema. Também pode selecionar uma pasta antiga do PDF Max através do seletor de pastas do Android para copiar PDFs existentes para a área privada. Quando o utilizador escolhe Câmara, o Android abre o fluxo de captura da aplicação de câmara do sistema. As fotografias capturadas são devolvidas ao PDF Max para a operação solicitada.
 
 Um PDF importado é copiado para a área privada do PDF Max. Os ficheiros criados pelo PDF Max são guardados nessa área privada. A biblioteca da aplicação apresenta os PDFs importados ou criados dentro do PDF Max; não pesquisa todas as pastas do dispositivo.
 
