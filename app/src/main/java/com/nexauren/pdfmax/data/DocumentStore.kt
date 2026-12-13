@@ -74,7 +74,8 @@ class DocumentStore(context: Context) {
 
         fun visit(folder: DocumentFile, depth: Int) {
             if (depth > 8 || !visitedFolders.add(folder.uri.toString())) return
-            folder.listFiles().forEach { child ->
+            val children = runCatching { folder.listFiles().toList() }.getOrElse { emptyList() }
+            children.forEach { child ->
                 when {
                     child.isDirectory -> visit(child, depth + 1)
                     child.isFile && child.name?.endsWith(".pdf", ignoreCase = true) == true -> {
