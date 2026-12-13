@@ -36,7 +36,7 @@ Each tool has a dedicated options screen. Operations run locally, create a separ
 
 PDF Max no longer requests `MANAGE_EXTERNAL_STORAGE`, broad shared-storage access, or network access. Users explicitly choose PDFs through Android's document picker and choose photos through the system photo picker. The app copies imported PDFs into its private document workspace.
 
-The in-app library currently indexes PDFs imported or created by PDF Max; it does not crawl the whole device. Favourites, recent paths and Trash state are stored locally. Trash moves an app-owned file to a private Trash folder; permanent deletion requires a separate user action.
+The in-app library currently indexes PDFs imported or created by PDF Max; it does not crawl the whole device. To migrate files from older versions, open Settings → Import previous PDF Max folder and select the old `Documents/PDF Max` folder. PDFs in subfolders are copied into the private library; originals remain untouched. Favourites, recent paths and Trash state are stored locally. Trash moves an app-owned file to a private Trash folder; permanent deletion requires a separate user action.
 
 The app does not include a developer-operated account, cloud sync, advertising SDK, analytics SDK or document-upload service. Sharing is started only by the user through Android's sharing mechanism.
 
