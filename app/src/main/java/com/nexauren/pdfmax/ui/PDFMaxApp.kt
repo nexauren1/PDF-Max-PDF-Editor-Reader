@@ -1330,19 +1330,46 @@ private fun ReaderScreen(
                     )
                 }
                 if (!searchHits.isNullOrEmpty()) {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        searchHits.orEmpty().forEach { hit ->
-                            AssistChip(
+                    Column(Modifier.fillMaxWidth()) {
+                        searchHits.orEmpty().take(4).forEach { hit ->
+                            Card(
                                 onClick = {
                                     readerScope.launch {
                                         pageListState.animateScrollToItem((hit.pageNumber - 1).coerceAtLeast(0))
                                     }
                                 },
-                                label = { Text((if (english) "Page " else "Página ") + hit.pageNumber) },
-                                leadingIcon = { Icon(Icons.Default.FindInPage, null) }
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.FindInPage, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(7.dp))
+                                        Text(
+                                            (if (english) "Page " else "Página ") + hit.pageNumber,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    Text(
+                                        hit.snippet,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp
+                                    )
+                                }
+                            }
+                        }
+                        if (searchHits.orEmpty().size > 4) {
+                            Text(
+                                if (english) "Showing the first 4 matching pages." else "A mostrar as primeiras 4 páginas encontradas.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(vertical = 3.dp)
                             )
                         }
                     }
