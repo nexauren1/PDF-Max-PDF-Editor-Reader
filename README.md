@@ -27,6 +27,7 @@ The interface follows the supplied ten-screen direction:
 - Remove PDF protection when the current password is provided.
 - Extract selectable text to UTF-8 TXT.
 - Render pages to PNG images inside a ZIP file.
+- Search selectable PDF text locally, review matching-page snippets and jump directly to a matching page. Image-only scans still require OCR.
 - Update PDF title and author metadata.
 
 Each tool has a dedicated options screen. Operations run locally, create a separate output, and do not overwrite the source document. The processing indicator is indeterminate because PDFBox does not expose trustworthy page-by-page progress for every operation; the app does not fabricate a percentage.
